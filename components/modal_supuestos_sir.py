@@ -46,7 +46,11 @@ def crear_modal_supuestos_sir():
                 children=[
                     html.P(
                         "Este laboratorio permite explorar escenarios hipotéticos de propagación epidémica en las 16 regiones de Chile.",
-                        style={"fontSize": "0.85rem", "color": "#475569", "marginBottom": "16px"}
+                        style={
+                            "fontSize": "0.85rem",
+                            "color": "#475569",
+                            "marginBottom": "16px",
+                        },
                     ),
                     html.Div(
                         style={
@@ -168,7 +172,7 @@ def crear_modal_supuestos_sir():
                                 ],
                             ),
                         ],
-                    )
+                    ),
                 ],
             ),
             dbc.ModalFooter(

@@ -39,7 +39,7 @@ GUIAS = {
                 "Cambia entre el modelo clásico y el de crecimiento "
                 "logístico para explorar diferentes comportamientos."
             ),
-            "objetivo": ".lv-selector-modelo",
+            "objetivo": ".lv-selector-modelo-botones",
         },
         {
             "titulo": "Analiza la dinámica del sistema",
@@ -49,7 +49,7 @@ GUIAS = {
                 "para explorar la estabilidad del equilibrio, las "
                 "oscilaciones y su evolución."
             ),
-            "objetivo": ".lv-selector-modelo",
+            "objetivo": "#lv-abrir-analisis",
         },
         {
             "titulo": "Cambia de laboratorio",
@@ -58,7 +58,7 @@ GUIAS = {
                 "para desplegar los laboratorios y cambiar de modelo "
                 "sin volver a Inicio."
             ),
-            "objetivo": "",  # Nota final: sin recuadro de resaltado.
+            "objetivo": "#sd-panel-toggle",
         },
     ),
     "sir": (
@@ -310,6 +310,19 @@ GUIAS = {
 _ESTADO_INICIAL = {"pagina": None, "paso": 0, "abierta": False}
 
 
+def crear_boton_ayuda_tutorial():
+    """Acceso a la guia activa desde la cabecera global."""
+    return html.Button(
+        "?",
+        id="sd-guia-reabrir",
+        n_clicks=0,
+        className="sd-guia-ayuda sd-guia-ayuda-oculta",
+        type="button",
+        title="Volver a ver la guía",
+        **{"aria-label": "Volver a ver la guía interactiva"},
+    )
+
+
 def crear_tutorial_guiado():
     """Devuelve el componente global; debe montarse una sola vez en app.layout."""
     return html.Div(
@@ -319,15 +332,6 @@ def crear_tutorial_guiado():
             dcc.Store(id="sd-guia-vistas", data={}, storage_type="memory"),
             dcc.Store(id="sd-guia-escena", data={}),
             dcc.Store(id="sd-guia-sincronizada"),
-            html.Button(
-                "?",
-                id="sd-guia-reabrir",
-                n_clicks=0,
-                className="sd-guia-ayuda sd-guia-ayuda-oculta",
-                type="button",
-                title="Volver a ver la guía",
-                **{"aria-label": "Volver a ver la guía interactiva"},
-            ),
             html.Div(
                 id="sd-guia-overlay",
                 className="sd-guia sd-guia-oculta",

@@ -22,6 +22,7 @@ from pages import (
 
 from components.footer import crear_footer
 from components.tutorial_guiado import (
+    crear_boton_ayuda_tutorial,
     crear_tutorial_guiado,
     registrar_callbacks_tutorial,
 )
@@ -254,6 +255,8 @@ app.layout = html.Div(
                             n_clicks=0,
                             className="sd-inicio",
                         ),
+                        crear_boton_ayuda_tutorial(),
+                        html.Div(id="sd-fullscreen-slot"),
                     ],
                 ),
             ],
