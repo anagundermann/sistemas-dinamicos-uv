@@ -7,49 +7,39 @@ El selector alterna entre el modelo clasico y el de crecimiento logistico.
 
 """
 
+import dash_bootstrap_components as dbc
+import numpy as np
+import plotly.graph_objects as go
+from dash import Input, Output, State, ctx, dcc, get_asset_url, html, no_update
+from scipy.signal import find_peaks
+
 from components.analisis_cuantitativo_lv import (
     crear_boton_analisis_lv,
     crear_modal_analisis_lv,
     registrar_callbacks_analisis_lv,
 )
-
 from components.barra_animacion_lv import (
-    crear_barra_animacion_vista_previa,
-    preparar_datos_animacion,
-    crear_formas_guia,
     crear_anotaciones_guia,
-    _estado_visible,
-    _serie_de_figura,
+    crear_barra_animacion_vista_previa,
+    crear_formas_guia,
+    preparar_datos_animacion,
+    registrar_callbacks_animacion,
 )
-
-from dash import Input, Output, Patch, State, ctx, dcc, get_asset_url, html, no_update
-
-import dash_bootstrap_components as dbc
-
-import plotly.graph_objects as go
-import numpy as np
-from scipy.signal import find_peaks
-
 from components.ecosistema_lv import (
     crear_contenido_ecosistema,
     registrar_callbacks_ecosistema,
 )
-
-from components.modelo_matematico_lv import crear_contenido_modelo_matematico
-
 from components.equilibrios_estabilidad_lv import crear_contenido_analisis_sistema
-
+from components.modelo_matematico_lv import crear_contenido_modelo_matematico
 from components.trayectorias_oscilaciones_lv import crear_contenido_ciclos_periodo
-
-from models.modelo_lotka_volterra import (
-    calcular_equilibrio,
-    simular_lotka_volterra,
-)
 from models.modelo_lotka_logistico import (
     calcular_equilibrio_logistico,
     simular_lotka_logistico,
 )
-
+from models.modelo_lotka_volterra import (
+    calcular_equilibrio,
+    simular_lotka_volterra,
+)
 
 COLOR_PRESAS = "#14B8A6"
 
@@ -107,13 +97,13 @@ def _traza_extremos(tiempos, valores, nombre, color, guia_activa):
     indices_max, _ = find_peaks(valores, prominence=prominencia)
     indices_min, _ = find_peaks(-valores, prominence=prominencia)
     indices = sorted([int(i) for i in indices_max] + [int(i) for i in indices_min])
-    maximos = set(int(i) for i in indices_max)
+    maximos = {int(i) for i in indices_max}
     tipos = ["Máximo local" if i in maximos else "Mínimo local" for i in indices]
     simbolos = ["triangle-up" if i in maximos else "triangle-down" for i in indices]
 
     return go.Scatter(
-        x=tiempos[indices],
-        y=valores[indices],
+        x=tiempos[indices].tolist(),
+        y=valores[indices].tolist(),
         customdata=[[tipo, int(i)] for tipo, i in zip(tipos, indices)],
         mode="markers",
         name=f"Extremos · {nombre}",
@@ -276,7 +266,6 @@ def crear_pagina():
         children=[
             # Modelo activo: se usa en la simulacion y en el selector.
             dcc.Store(id="lv-modelo-seleccionado", data="clasico"),
-            dcc.Store(id="lv-extremo-seleccionado", data=None, storage_type="memory"),
             html.Header(
                 className="lv-cabecera",
                 children=[
@@ -521,12 +510,8 @@ def contenido_modal(seccion, modelo_seleccionado, alpha, beta, gamma, delta, k):
 def registrar_callbacks(app):
 
     @app.callback(
-        Output("lv-grafico-tiempo", "figure"),
-        Output("lv-grafico-fases", "figure"),
+        Output("lv-animacion-figuras", "data"),
         Output("lv-lectura", "children"),
-        Output("lv-estado-tiempo", "children"),
-        Output("lv-estado-presas", "children"),
-        Output("lv-estado-depredadores", "children"),
         Output("lv-animacion-datos", "data"),
         Input("lv-alpha", "value"),
         Input("lv-beta", "value"),
@@ -593,8 +578,8 @@ def registrar_callbacks(app):
 
         figura_tiempo.add_trace(
             go.Scatter(
-                x=tiempos,
-                y=presas,
+                x=tiempos.tolist(),
+                y=presas.tolist(),
                 mode="lines",
                 name="Presas",
                 hoverinfo="none",  # Conserva hoverData sin mostrar recuadro flotante.
@@ -604,8 +589,8 @@ def registrar_callbacks(app):
 
         figura_tiempo.add_trace(
             go.Scatter(
-                x=tiempos,
-                y=depredadores,
+                x=tiempos.tolist(),
+                y=depredadores.tolist(),
                 mode="lines",
                 name="Depredadores",
                 hoverinfo="none",
@@ -802,113 +787,18 @@ def registrar_callbacks(app):
             ],
         )
 
+        # Las figuras base se envian una sola vez por solucion. El navegador
+        # es el unico que modifica las figuras visibles durante la reproduccion.
         return (
-            figura_tiempo,
-            figura_fases,
+            {
+                "tiempo": figura_tiempo.to_plotly_json(),
+                "fases": figura_fases.to_plotly_json(),
+            },
             lectura,
-            f"t = {float(tiempos[0]):.1f}",
-            f"{float(presas[0]):.1f}",
-            f"{float(depredadores[0]):.1f}",
             datos,
         )
 
-    @app.callback(
-        Output("lv-grafico-tiempo", "figure", allow_duplicate=True),
-        Output("lv-grafico-fases", "figure", allow_duplicate=True),
-        Input("lv-guia-vertical", "value"),
-        Input("lv-animacion-play", "n_clicks"),
-        State("lv-grafico-tiempo", "figure"),
-        State("lv-grafico-fases", "figure"),
-        State("lv-animacion-datos", "data"),
-        State("lv-animacion-reloj", "n_intervals"),
-        State("lv-animacion-reloj", "disabled"),
-        prevent_initial_call=True,
-    )
-    def alternar_guia_vertical(
-        guia_activa,
-        n_play,
-        figura_tiempo,
-        figura_fases,
-        datos,
-        n_intervals,
-        reloj_detenido,
-    ):
-        """Muestra los extremos si la solucion completa esta a la vista.
-
-        Si Play empieza, los oculta de inmediato. Nunca recalcula las EDO.
-        """
-        temporal = Patch()
-
-        if ctx.triggered_id == "lv-animacion-play":
-            # El primer fotograma aun no ha llegado: ocultarlos ya.
-            if figura_tiempo and len(figura_tiempo.get("data", [])) >= 6:
-                temporal["data"][4]["visible"] = False
-                temporal["data"][5]["visible"] = False
-                return temporal, no_update
-            return no_update, no_update
-
-        fases = Patch()
-
-        temporal["layout"]["hovermode"] = "x" if guia_activa else "closest"
-
-        temporal["layout"]["xaxis"]["showspikes"] = False
-
-        # Los cursores 2/3 se actualizan internamente, sin puntos visibles.
-        if figura_tiempo and len(figura_tiempo.get("data", [])) >= 4:
-            temporal["data"][2]["visible"] = False
-            temporal["data"][3]["visible"] = False
-
-        # Diferenciar dos casos validos:
-        # 1) Cambio de parametros: la solucion completa ya esta dibujada.
-        # 2) Play terminado: el recorrido animado llego al ultimo fotograma.
-        # Mientras Play avanza o esta pausado a mitad, no mostrar extremos.
-        mostrar_extremos = False
-        if guia_activa and datos and figura_tiempo:
-            trazas = figura_tiempo.get("data", [])
-            if len(trazas) >= 6:
-                tiempos_dibujados = _serie_de_figura(trazas[0].get("x", []))
-                tiempos_completos = datos.get("tiempo_completo", [])
-                fotogramas = datos.get("t", [])
-                termino_play = (
-                    len(fotogramas) > 1
-                    and n_intervals is not None
-                    and int(n_intervals) >= len(fotogramas) - 1
-                    and len(tiempos_dibujados) == len(fotogramas)
-                )
-                solucion_completa = (
-                    bool(reloj_detenido)
-                    and len(tiempos_completos) > 1
-                    and len(tiempos_dibujados) == len(tiempos_completos)
-                )
-                mostrar_extremos = bool(solucion_completa or termino_play)
-
-        if figura_tiempo and len(figura_tiempo.get("data", [])) >= 6:
-            temporal["data"][4]["visible"] = mostrar_extremos
-            temporal["data"][5]["visible"] = mostrar_extremos
-
-        # No se muestran ejes fijos del origen: usamos proyecciones dinamicas.
-
-        estado = _estado_visible(figura_tiempo, datos)
-
-        if estado is not None:
-            formas_t, formas_f = crear_formas_guia(*estado, datos, guia_activa)
-
-        else:
-            formas_t, formas_f = [], []
-
-        temporal["layout"]["shapes"] = formas_t
-
-        fases["layout"]["shapes"] = formas_f
-
-        if estado is not None:
-            fases["layout"]["annotations"] = crear_anotaciones_guia(
-                estado[1], estado[2], datos, guia_activa
-            )
-
-        else:
-            fases["layout"]["annotations"] = []
-
-        return temporal, fases
+    registrar_callbacks_animacion(app)
 
     # Actualizar el valor visible junto al nombre de cada control.
 

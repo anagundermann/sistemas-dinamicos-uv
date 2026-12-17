@@ -14,7 +14,6 @@ from urllib.parse import quote
 
 from dash import Input, Output, State, ctx, html
 
-
 COLOR_CONEJOS = "#2e7d5b"
 COLOR_ZORROS = "#7c3aed"
 

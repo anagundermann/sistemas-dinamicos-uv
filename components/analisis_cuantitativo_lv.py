@@ -9,11 +9,12 @@ Solo consulta los resultados de lv-animacion-datos. No modifica Play.
 """
 
 from urllib.parse import quote
+
+import dash_bootstrap_components as dbc
 import numpy as np
 import plotly.graph_objects as go
 from dash import Input, Output, State, ctx, dcc, html
-import dash_bootstrap_components as dbc
-
+import itertools
 
 # ============================================================
 # AJUSTES DE DISENO: MODIFICA SOLO ESTOS VALORES SI LO NECESITAS
@@ -746,7 +747,7 @@ def _extremos_y_desfase(tiempos, presas, depredadores):
     # intervalo que termina en el siguiente maximo de presas.
     desfases = []
     pares_desfase = []
-    for inicio, fin in zip(max_presas[:-1], max_presas[1:]):
+    for inicio, fin in itertools.pairwise(max_presas):
         candidatos = max_depredadores[
             (max_depredadores > inicio) & (max_depredadores < fin)
         ]
@@ -1757,8 +1758,10 @@ def _vista_completa(
         diagnostico = (
             "Centro",
             "Órbitas cerradas alrededor del equilibrio",
-            "El equilibrio de coexistencia es un centro: las órbitas cercanas "
-            "son periódicas y no convergen hacia él.",
+            (
+                "El equilibrio de coexistencia es un centro: las órbitas cercanas "
+                "son periódicas y no convergen hacia él."
+            ),
             "centro",
         )
         omega_clasico = np.sqrt(alpha * gamma)
@@ -1810,8 +1813,10 @@ def _vista_completa(
             diagnostico = (
                 "Foco estable",
                 "Espiral amortiguada",
-                "Cerca del equilibrio de coexistencia, la trayectoria gira "
-                "y su amplitud disminuye progresivamente.",
+                (
+                    "Cerca del equilibrio de coexistencia, la trayectoria gira "
+                    "y su amplitud disminuye progresivamente."
+                ),
                 "foco",
             )
             omega = np.sqrt(determinante - traza**2 / 4.0)
@@ -1935,8 +1940,10 @@ def _vista_completa(
             diagnostico = (
                 "Nodo estable",
                 "Convergencia local sin oscilaciones repetidas",
-                "Cerca del equilibrio de coexistencia, las trayectorias se "
-                "aproximan sin giros repetidos.",
+                (
+                    "Cerca del equilibrio de coexistencia, las trayectorias se "
+                    "aproximan sin giros repetidos."
+                ),
                 "nodo",
             )
             raiz = np.sqrt(max(discriminante, 0.0))
@@ -2101,9 +2108,11 @@ def _vista_completa(
         diagnostico = (
             diagnostico[0],
             "Solución constante · sin oscilaciones observadas",
-            "Las poblaciones permanecen constantes porque la condición "
-            "inicial coincide con el equilibrio. La clasificación describe "
-            "trayectorias cercanas, no oscilaciones de esta solución.",
+            (
+                "Las poblaciones permanecen constantes porque la condición "
+                "inicial coincide con el equilibrio. La clasificación describe "
+                "trayectorias cercanas, no oscilaciones de esta solución."
+            ),
             diagnostico[3],
         )
 

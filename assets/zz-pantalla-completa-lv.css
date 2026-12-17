@@ -1,0 +1,101 @@
+/* Pantalla completa — estilos aislados, paleta de Sistemas Dinámicos UV. */
+.lv-fs-actions {
+    position: relative;
+    margin-left: 0;
+    flex: 0 0 auto;
+}
+.lv-fs-toggle {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    color: #294b70;
+    background: #f2f5f8;
+    border: 1px solid #d5dfe9;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 160ms ease, border-color 160ms ease;
+}
+.lv-fs-toggle:hover { background: #e4ebf2; border-color: #a9c0d7; }
+.lv-fs-toggle:focus-visible,
+.lv-fs-welcome button:focus-visible { outline: 3px solid #7fa8d0; outline-offset: 3px; }
+.lv-fs-status:not(:empty) {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    width: min(270px, 85vw);
+    background: #fff;
+    color: #294b70;
+    border: 1px solid #d5dfe9;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: .82rem;
+    box-shadow: 0 6px 20px #0b23451a;
+}
+.lv-fs-welcome {
+    position: fixed;
+    inset: 0;
+    width: min(440px, calc(100% - 32px));
+    max-height: calc(100% - 32px);
+    margin: auto;
+    padding: clamp(24px, 4vw, 36px);
+    overflow: auto;
+    color: #0b2345;
+    text-align: center;
+    background: rgba(250, 253, 255, .94);
+    border: 1px solid rgba(178, 198, 218, .95);
+    border-radius: 20px;
+    box-shadow: 0 24px 80px rgba(11, 35, 69, .24);
+    backdrop-filter: blur(12px);
+    font-family: inherit;
+}
+.lv-fs-welcome::backdrop { background: rgba(11, 35, 69, .23); backdrop-filter: blur(1.5px); }
+.lv-fs-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    color: #52677e;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    font-size: 25px;
+    line-height: 1;
+    cursor: pointer;
+}
+.lv-fs-close:hover { background: #e8eff6; }
+.lv-fs-emblem {
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    margin: 0 auto 16px;
+    color: #285789;
+    background: #e8f1fb;
+    border: 1px solid #c9def4;
+    border-radius: 15px;
+}
+.lv-fs-emblem svg { width: 29px; height: 29px; }
+.lv-fs-eyebrow { margin: 0 0 8px; color: #52677e; font-size: .68rem; font-weight: 750; letter-spacing: .12em; }
+.lv-fs-welcome h2 { margin: 0 0 12px; color: #0b2345; font-size: clamp(1.4rem, 4vw, 1.65rem); line-height: 1.25; font-weight: 750; }
+#lv-fs-description { margin: 0 auto 24px; color: #52677e; font-size: .96rem; line-height: 1.55; }
+.lv-fs-options { display: grid; gap: 8px; }
+.lv-fs-primary, .lv-fs-secondary { border-radius: 10px; padding: 11px 14px; font-size: .9rem; font-weight: 650; cursor: pointer; }
+.lv-fs-primary { display: flex; justify-content: center; align-items: center; gap: 9px; color: #fff; background: #285789; border: 1px solid #285789; }
+.lv-fs-primary svg { flex-shrink: 0; width: 18px; height: 18px; }
+.lv-fs-primary:hover { background: #204a76; }
+.lv-fs-primary:disabled { opacity: .7; cursor: wait; }
+.lv-fs-secondary { color: #294b70; background: transparent; border: 1px solid transparent; }
+.lv-fs-secondary:hover { background: #e8eff6; }
+.lv-fs-hint { margin: 14px 0 0; color: #52677e; font-size: .76rem; }
+.lv-fs-error { margin: 10px 0 0; color: #8b3d15; font-size: .8rem; }
+.lv-fs-error:empty { display: none; }
+@media (max-width: 760px) {
+    .lv-fs-toggle { width: 36px; height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) { .lv-fs-toggle { transition: none; } }

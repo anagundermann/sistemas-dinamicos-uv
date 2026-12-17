@@ -1,3 +1,4 @@
+from functools import lru_cache
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -239,7 +240,9 @@ def sir_network_ode(t, y, num_nodes, beta, gamma, alpha, adj, N_vec):
     return np.concatenate([dSdt, dIdt, dRdt])
 
 
+@lru_cache(maxsize=32)
 def simular_sir_grafo(beta, gamma, alpha, region_semilla, dias=180):
+    """Reutiliza soluciones para los mismos parámetros, sin alterar la integración."""
     num_nodes = len(REGIONES_ORDENADAS)
     idx_semilla = (
         REGIONES_ORDENADAS.index(region_semilla)
@@ -265,6 +268,9 @@ def simular_sir_grafo(beta, gamma, alpha, region_semilla, dias=180):
         method="RK45",
     )
 
+    # Protege las muestras compartidas contra modificaciones accidentales.
+    sol.t.setflags(write=False)
+    sol.y.setflags(write=False)
     return (
         sol.t,
         sol.y[:num_nodes, :],
@@ -981,155 +987,156 @@ def registrar_callbacks(app):
         I_dia = I_mat[:, dia_idx]
         prevalencia_dia = I_dia / N_VEC * 100.0
 
-        # Grafo regional: mismos nodos, aristas y prevalencias que en Maca.
-        # POSICIONES_GRAFO es SOLO para visualizar; COORDS sigue siendo WGS84.
-        # Las conexiones conservan su naturaleza ilustrativa.
-        edge_x, edge_y = [], []
-        for origen, destino in GRAFO_CHILE.edges():
-            x0, y0 = POSICIONES_GRAFO[origen]
-            x1, y1 = POSICIONES_GRAFO[destino]
-            edge_x.extend([x0, x1, None])
-            edge_y.extend([y0, y1, None])
+        if pestana not in ("tab-curvas", "tab-heatmap"):
+            # Grafo regional: mismos nodos, aristas y prevalencias que en Maca.
+            # POSICIONES_GRAFO es SOLO para visualizar; COORDS sigue siendo WGS84.
+            # Las conexiones conservan su naturaleza ilustrativa.
+            edge_x, edge_y = [], []
+            for origen, destino in GRAFO_CHILE.edges():
+                x0, y0 = POSICIONES_GRAFO[origen]
+                x1, y1 = POSICIONES_GRAFO[destino]
+                edge_x.extend([x0, x1, None])
+                edge_y.extend([y0, y1, None])
 
-        trace_edges = go.Scatter(
-            x=edge_x,
-            y=edge_y,
-            mode="lines",
-            line=dict(width=1.4, color="#CAD2E6"),
-            hoverinfo="none",
-            showlegend=False,
-        )
-        node_hover = [
-            (
-                f"<b>{r}</b> · {CAPITALES.loc[r, 'Capital']}"
-                f"<br>Lat.: {COORDS[r][1]:.2f}° · Lon.: {COORDS[r][0]:.2f}°"
-                f"<br>Infectados simulados: {int(I_dia[i]):,}"
-                f"<br>Prevalencia simulada: {prevalencia_dia[i]:.2f}%"
+            trace_edges = go.Scatter(
+                x=edge_x,
+                y=edge_y,
+                mode="lines",
+                line=dict(width=1.4, color="#CAD2E6"),
+                hoverinfo="none",
+                showlegend=False,
             )
-            for i, r in enumerate(REGIONES_ORDENADAS)
-        ]
-        etiquetas = [
-            "Arica",
-            "Tarapacá",
-            "Antofagasta",
-            "Atacama",
-            "Coquimbo",
-            "Valparaíso",
-            "Metropolitana",
-            "O’Higgins",
-            "Maule",
-            "Ñuble",
-            "Biobío",
-            "Araucanía",
-            "Los Ríos",
-            "Los Lagos",
-            "Aysén",
-            "Magallanes",
-        ]
-        poblacion_maxima = max(POBLACIONES.values())
-        tamanos_vertices = [
-            9.0 + 13.0 * np.sqrt(POBLACIONES[region] / poblacion_maxima)
-            for region in REGIONES_ORDENADAS
-        ]
-        trace_nodes = go.Scatter(
-            x=[POSICIONES_GRAFO[r][0] for r in REGIONES_ORDENADAS],
-            y=[POSICIONES_GRAFO[r][1] for r in REGIONES_ORDENADAS],
-            mode="markers",
-            hovertext=node_hover,
-            hoverinfo="text",
-            showlegend=False,
-            marker=dict(
-                showscale=True,
-                colorscale="Purples",
-                color=prevalencia_dia,
-                size=tamanos_vertices,
-                colorbar=dict(
-                    thickness=12,
-                    len=0.72,
-                    y=0.47,
-                    yanchor="middle",
-                    title=dict(text="% Inf.", font=dict(size=10)),
+            node_hover = [
+                (
+                    f"<b>{r}</b> · {CAPITALES.loc[r, 'Capital']}"
+                    f"<br>Lat.: {COORDS[r][1]:.2f}° · Lon.: {COORDS[r][0]:.2f}°"
+                    f"<br>Infectados simulados: {int(I_dia[i]):,}"
+                    f"<br>Prevalencia simulada: {prevalencia_dia[i]:.2f}%"
+                )
+                for i, r in enumerate(REGIONES_ORDENADAS)
+            ]
+            etiquetas = [
+                "Arica",
+                "Tarapacá",
+                "Antofagasta",
+                "Atacama",
+                "Coquimbo",
+                "Valparaíso",
+                "Metropolitana",
+                "O’Higgins",
+                "Maule",
+                "Ñuble",
+                "Biobío",
+                "Araucanía",
+                "Los Ríos",
+                "Los Lagos",
+                "Aysén",
+                "Magallanes",
+            ]
+            poblacion_maxima = max(POBLACIONES.values())
+            tamanos_vertices = [
+                9.0 + 13.0 * np.sqrt(POBLACIONES[region] / poblacion_maxima)
+                for region in REGIONES_ORDENADAS
+            ]
+            trace_nodes = go.Scatter(
+                x=[POSICIONES_GRAFO[r][0] for r in REGIONES_ORDENADAS],
+                y=[POSICIONES_GRAFO[r][1] for r in REGIONES_ORDENADAS],
+                mode="markers",
+                hovertext=node_hover,
+                hoverinfo="text",
+                showlegend=False,
+                marker=dict(
+                    showscale=True,
+                    colorscale="Purples",
+                    color=prevalencia_dia,
+                    size=tamanos_vertices,
+                    colorbar=dict(
+                        thickness=12,
+                        len=0.72,
+                        y=0.47,
+                        yanchor="middle",
+                        title=dict(text="% Inf.", font=dict(size=10)),
+                    ),
+                    line=dict(width=1, color="#FFFFFF"),
                 ),
-                line=dict(width=1, color="#FFFFFF"),
-            ),
-        )
-        # Etiquetas independientes de los marcadores: conectadas con lineas
-        # discretas y desplazables desde ETIQUETAS_GRAFO si Maca lo desea.
-        etiquetas_anotaciones = [
-            dict(
-                x=POSICIONES_GRAFO[region][0],
-                y=POSICIONES_GRAFO[region][1],
-                xref="x",
-                yref="y",
-                text=etiqueta,
-                ax=ETIQUETAS_GRAFO[region][0],
-                ay=ETIQUETAS_GRAFO[region][1],
-                showarrow=True,
-                arrowhead=0,
-                arrowwidth=0.8,
-                arrowsize=1,
-                arrowcolor="rgba(97, 90, 140, 0.42)",
-                font=dict(size=11, color="#334155"),
-                bgcolor="rgba(255, 255, 255, 0.9)",
-                borderpad=1,
             )
-            for region, etiqueta in zip(REGIONES_ORDENADAS, etiquetas)
-        ]
-        fig_grafo = go.Figure(data=[trace_edges, trace_nodes])
-        fig_grafo.update_layout(
-            title=dict(
-                text=(
-                    f"Red regional de Chile — Día {dia_idx}"
-                    "<br><sup>Capitales: GeoNames (CC BY 4.0) · "
-                    "esquema norte-sur, no a escala · conexiones ilustrativas</sup>"
-                ),
-                font=dict(size=15, color="#24204A"),
-                x=0.02,
-                xanchor="left",
-            ),
-            margin=dict(l=38, r=74, t=78, b=34),
-            xaxis=dict(
-                range=[0, 100],
-                domain=[0.03, 0.97],
-                showgrid=False,
-                zeroline=False,
-                showticklabels=False,
-                fixedrange=True,
-            ),
-            yaxis=dict(
-                range=[-21, 20],
-                domain=[0.09, 0.90],
-                showgrid=False,
-                zeroline=False,
-                showticklabels=False,
-                fixedrange=True,
-            ),
-            annotations=etiquetas_anotaciones
-            + [
+            # Etiquetas independientes de los marcadores: conectadas con lineas
+            # discretas y desplazables desde ETIQUETAS_GRAFO si Maca lo desea.
+            etiquetas_anotaciones = [
                 dict(
-                    text="NORTE ◀",
-                    xref="paper",
-                    yref="paper",
-                    x=0.01,
-                    y=0.01,
-                    showarrow=False,
-                    font=dict(size=10, color="#77708C"),
+                    x=POSICIONES_GRAFO[region][0],
+                    y=POSICIONES_GRAFO[region][1],
+                    xref="x",
+                    yref="y",
+                    text=etiqueta,
+                    ax=ETIQUETAS_GRAFO[region][0],
+                    ay=ETIQUETAS_GRAFO[region][1],
+                    showarrow=True,
+                    arrowhead=0,
+                    arrowwidth=0.8,
+                    arrowsize=1,
+                    arrowcolor="rgba(97, 90, 140, 0.42)",
+                    font=dict(size=11, color="#334155"),
+                    bgcolor="rgba(255, 255, 255, 0.9)",
+                    borderpad=1,
+                )
+                for region, etiqueta in zip(REGIONES_ORDENADAS, etiquetas)
+            ]
+            fig_grafo = go.Figure(data=[trace_edges, trace_nodes])
+            fig_grafo.update_layout(
+                title=dict(
+                    text=(
+                        f"Red regional de Chile — Día {dia_idx}"
+                        "<br><sup>Capitales: GeoNames (CC BY 4.0) · "
+                        "esquema norte-sur, no a escala · conexiones ilustrativas</sup>"
+                    ),
+                    font=dict(size=15, color="#24204A"),
+                    x=0.02,
+                    xanchor="left",
                 ),
-                dict(
-                    text="▶ SUR",
-                    xref="paper",
-                    yref="paper",
-                    x=0.99,
-                    y=0.01,
-                    showarrow=False,
-                    font=dict(size=10, color="#77708C"),
+                margin=dict(l=38, r=74, t=78, b=34),
+                xaxis=dict(
+                    range=[0, 100],
+                    domain=[0.03, 0.97],
+                    showgrid=False,
+                    zeroline=False,
+                    showticklabels=False,
+                    fixedrange=True,
                 ),
-            ],
-            paper_bgcolor="white",
-            plot_bgcolor="white",
-            autosize=True,
-            font=dict(family="Segoe UI, Arial, sans-serif", size=11),
-        )
+                yaxis=dict(
+                    range=[-21, 20],
+                    domain=[0.09, 0.90],
+                    showgrid=False,
+                    zeroline=False,
+                    showticklabels=False,
+                    fixedrange=True,
+                ),
+                annotations=etiquetas_anotaciones
+                + [
+                    dict(
+                        text="NORTE ◀",
+                        xref="paper",
+                        yref="paper",
+                        x=0.01,
+                        y=0.01,
+                        showarrow=False,
+                        font=dict(size=10, color="#77708C"),
+                    ),
+                    dict(
+                        text="▶ SUR",
+                        xref="paper",
+                        yref="paper",
+                        x=0.99,
+                        y=0.01,
+                        showarrow=False,
+                        font=dict(size=10, color="#77708C"),
+                    ),
+                ],
+                paper_bgcolor="white",
+                plot_bgcolor="white",
+                autosize=True,
+                font=dict(family="Segoe UI, Arial, sans-serif", size=11),
+            )
 
         if region_sel == "Nacional":
             S_curr, I_curr, R_curr, N_curr, titulo_curva = (
@@ -1157,109 +1164,113 @@ def registrar_callbacks(app):
         str_imax = f"{i_max_val:.2f}%"
         str_tmax = f"Día {int(t_max_val)} · {region_sel}"
 
-        fig_curvas = go.Figure()
-        for serie, etiqueta, color, grosor in [
-            (S_curr, "Susceptibles (S)", "#3B82F6", 2.6),
-            (I_curr, "Infectados (I)", "#EC4899", 2.9),
-            (R_curr, "Recuperados (R)", "#14B8A6", 2.6),
-        ]:
-            fig_curvas.add_trace(
-                go.Scatter(
+        if pestana == "tab-curvas":
+            fig_curvas = go.Figure()
+            for serie, etiqueta, color, grosor in [
+                (S_curr, "Susceptibles (S)", "#3B82F6", 2.6),
+                (I_curr, "Infectados (I)", "#EC4899", 2.9),
+                (R_curr, "Recuperados (R)", "#14B8A6", 2.6),
+            ]:
+                fig_curvas.add_trace(
+                    go.Scatter(
+                        x=t,
+                        y=serie / N_curr * 100,
+                        name=etiqueta,
+                        mode="lines",
+                        line=dict(color=color, width=grosor),
+                    )
+                )
+            fig_curvas.update_layout(
+                title=dict(
+                    text=titulo_curva,
+                    font=dict(size=15, color="#24204A"),
+                    x=0.04,
+                    xanchor="left",
+                ),
+                xaxis=dict(
+                    title=dict(text="Días", standoff=15),
+                    range=[0, 180],
+                    dtick=20,
+                    gridcolor="#EDF0F7",
+                    zeroline=False,
+                    fixedrange=True,
+                    ticks="outside",
+                    ticklen=4,
+                    tickcolor="#C9CCE0",
+                ),
+                yaxis=dict(
+                    title=dict(text="% de población", standoff=10),
+                    gridcolor="#EDF0F7",
+                    range=[0, 102],
+                    dtick=20,
+                    fixedrange=True,
+                ),
+                legend=dict(
+                    orientation="h",
+                    yanchor="bottom",
+                    y=1.02,
+                    xanchor="right",
+                    x=1,
+                    font=dict(size=11),
+                ),
+                margin=dict(l=65, r=22, t=67, b=62),
+                paper_bgcolor="white",
+                plot_bgcolor="white",
+                autosize=True,
+                font=dict(
+                    family="Segoe UI, Arial, sans-serif", size=11, color="#283148"
+                ),
+            )
+
+        if pestana == "tab-heatmap":
+            fig_hm = go.Figure(
+                data=go.Heatmap(
+                    z=I_mat / N_VEC[:, None] * 100.0,
                     x=t,
-                    y=serie / N_curr * 100,
-                    name=etiqueta,
-                    mode="lines",
-                    line=dict(color=color, width=grosor),
+                    y=REGIONES_ORDENADAS,
+                    colorscale="Purples",
+                    colorbar=dict(
+                        thickness=13,
+                        len=0.82,
+                        y=0.5,
+                        yanchor="middle",
+                        title=dict(text="% Inf.", font=dict(size=10)),
+                    ),
+                    hovertemplate=(
+                        "Día: %{x}<br>Región: %{y}<br>Infectados: %{z:.2f}%<extra></extra>"
+                    ),
                 )
             )
-        fig_curvas.update_layout(
-            title=dict(
-                text=titulo_curva,
-                font=dict(size=15, color="#24204A"),
-                x=0.04,
-                xanchor="left",
-            ),
-            xaxis=dict(
-                title=dict(text="Días", standoff=15),
-                range=[0, 180],
-                dtick=20,
-                gridcolor="#EDF0F7",
-                zeroline=False,
-                fixedrange=True,
-                ticks="outside",
-                ticklen=4,
-                tickcolor="#C9CCE0",
-            ),
-            yaxis=dict(
-                title=dict(text="% de población", standoff=10),
-                gridcolor="#EDF0F7",
-                range=[0, 102],
-                dtick=20,
-                fixedrange=True,
-            ),
-            legend=dict(
-                orientation="h",
-                yanchor="bottom",
-                y=1.02,
-                xanchor="right",
-                x=1,
-                font=dict(size=11),
-            ),
-            margin=dict(l=65, r=22, t=67, b=62),
-            paper_bgcolor="white",
-            plot_bgcolor="white",
-            autosize=True,
-            font=dict(family="Segoe UI, Arial, sans-serif", size=11, color="#283148"),
-        )
-
-        fig_hm = go.Figure(
-            data=go.Heatmap(
-                z=I_mat / N_VEC[:, None] * 100.0,
-                x=t,
-                y=REGIONES_ORDENADAS,
-                colorscale="Purples",
-                colorbar=dict(
-                    thickness=13,
-                    len=0.82,
-                    y=0.5,
-                    yanchor="middle",
-                    title=dict(text="% Inf.", font=dict(size=10)),
+            fig_hm.update_layout(
+                title=dict(
+                    text="Propagación espacio-temporal regional",
+                    font=dict(size=15, color="#24204A"),
+                    x=0.04,
+                    xanchor="left",
                 ),
-                hovertemplate=(
-                    "Día: %{x}<br>Región: %{y}<br>Infectados: %{z:.2f}%<extra></extra>"
+                xaxis=dict(
+                    title=dict(text="Días", standoff=15),
+                    range=[0, 180],
+                    dtick=30,
+                    showgrid=False,
+                    fixedrange=True,
                 ),
+                yaxis=dict(
+                    autorange="reversed",
+                    showgrid=False,
+                    fixedrange=True,
+                    tickmode="array",
+                    tickvals=REGIONES_ORDENADAS,
+                    ticktext=REGIONES_ORDENADAS,
+                    tickfont=dict(size=10),
+                    automargin=True,
+                ),
+                margin=dict(l=167, r=65, t=60, b=60),
+                paper_bgcolor="white",
+                plot_bgcolor="white",
+                autosize=True,
+                font=dict(family="Segoe UI, Arial, sans-serif", size=11),
             )
-        )
-        fig_hm.update_layout(
-            title=dict(
-                text="Propagación espacio-temporal regional",
-                font=dict(size=15, color="#24204A"),
-                x=0.04,
-                xanchor="left",
-            ),
-            xaxis=dict(
-                title=dict(text="Días", standoff=15),
-                range=[0, 180],
-                dtick=30,
-                showgrid=False,
-                fixedrange=True,
-            ),
-            yaxis=dict(
-                autorange="reversed",
-                showgrid=False,
-                fixedrange=True,
-                tickmode="array",
-                tickvals=REGIONES_ORDENADAS,
-                ticktext=REGIONES_ORDENADAS,
-                tickfont=dict(size=10),
-                automargin=True,
-            ),
-            margin=dict(l=167, r=65, t=60, b=60),
-            paper_bgcolor="white",
-            plot_bgcolor="white",
-            autosize=True,
-            font=dict(family="Segoe UI, Arial, sans-serif", size=11),
-        )
 
         # Los resultados inferiores corresponden a la region seleccionada y al dia.
         porcentaje_s = float(S_curr[dia_idx] / N_curr * 100.0)
@@ -1273,11 +1284,12 @@ def registrar_callbacks(app):
             "El resultado es un escenario simulado, no una cifra epidemiológica real."
         )
 
-        figura_activa = {
-            "tab-curvas": fig_curvas,
-            "tab-grafo": fig_grafo,
-            "tab-heatmap": fig_hm,
-        }.get(pestana, fig_grafo)
+        if pestana == "tab-curvas":
+            figura_activa = fig_curvas
+        elif pestana == "tab-heatmap":
+            figura_activa = fig_hm
+        else:
+            figura_activa = fig_grafo
 
         return (
             str_r0,

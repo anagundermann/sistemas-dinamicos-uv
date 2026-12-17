@@ -5,3 +5,6 @@ __pycache__/
 *.pyc
 .env
 .ipynb_checkpoints/
+.vscode/
+.ruff_cache/
+.pytest_cache/

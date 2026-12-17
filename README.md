@@ -45,13 +45,13 @@ Simulación epidemiológica sobre una red simplificada de las 16 regiones de Chi
 - Pandas para el tratamiento de datos.
 - NetworkX y Dash Cytoscape para representar redes y grafos.
 - Dash Bootstrap Components para los elementos de interfaz.
-- JavaScript para la simulación y animación de los péndulos.
+- JavaScript para la simulación y animación de los péndulos y la reproducción local de Lotka–Volterra mediante callbacks del navegador de Dash.
 - CSS y SVG para la presentación visual.
 - R para la limpieza y preparación de los datos epidemiológicos.
 
 ## Instalación
 
-Se recomienda utilizar Python 3.11.
+Se recomienda utilizar Python 3.12 en esta rama de publicación web.
 
 Clonar el repositorio:
 
@@ -79,6 +79,17 @@ Abrir en el navegador:
 [http://127.0.0.1:8082/](http://127.0.0.1:8082/)
 
 Para detener la aplicación, presionar `Ctrl + C` en la terminal.
+
+## Versión web (`render-web`)
+
+Esta rama mantiene los cuatro laboratorios del proyecto académico y adapta su ejecución para alojamiento web. La rama `main` conserva la versión original.
+
+- Depredador–Presa: Python calcula la solución numérica y los callbacks del navegador reproducen la animación, sin consultar al servidor en cada fotograma.
+- Péndulos: se conserva el motor JavaScript original.
+- SIR: reutiliza las soluciones de los mismos parámetros con una caché acotada en memoria y construye únicamente el gráfico seleccionado; conserva el método numérico y los datos.
+- Pantalla completa: bienvenida opcional una vez por sesión y control permanente en la cabecera.
+
+Para desplegar como servicio web Python en Render, seleccionar la rama `render-web`, usar `pip install -r requirements.txt` como comando de construcción y `gunicorn app:server --bind 0.0.0.0:$PORT` como comando de inicio. La primera visita puede demorar si el servicio gratuito está suspendido por inactividad.
 
 ## Métodos numéricos
 
