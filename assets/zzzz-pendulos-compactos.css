@@ -1,0 +1,44 @@
+/* Péndulo simple y doble: recuperar espacio vertical para la navegación inferior.
+   Solo actúa en el simulador, en pantallas de escritorio de altura limitada.
+   No modifica los modelos, el motor JavaScript ni los demás laboratorios. */
+@media (min-width: 1101px) and (max-height: 1000px) {
+    .pd-app-container:has(> :is(#ps-panel-simulador, #pd-panel-simulador)[style*="block"]) {
+        padding-top: 8px;
+        padding-bottom: 8px;
+    }
+
+    .pd-app-container:has(> :is(#ps-panel-simulador, #pd-panel-simulador)[style*="block"]) > .header-bar {
+        margin-bottom: 7px;
+        padding-bottom: 6px;
+        row-gap: 8px;
+    }
+
+    :is(#ps-panel-simulador, #pd-panel-simulador) .top-controls {
+        margin-bottom: 7px;
+    }
+
+    :is(#ps-panel-simulador, #pd-panel-simulador) .workspace-grid > .right-column {
+        gap: 9px;
+    }
+
+    :is(#ps-panel-simulador, #pd-panel-simulador) .workspace-grid .panel {
+        padding-top: 8px;
+        padding-bottom: 8px;
+    }
+
+    :is(#ps-panel-simulador, #pd-panel-simulador) .workspace-grid .panel-title {
+        margin-bottom: 6px;
+    }
+
+    :is(#ps-panel-simulador, #pd-panel-simulador) .canvas-physics-size {
+        height: clamp(310px, calc(15vh + 200px), 350px);
+    }
+
+    :is(#ps-panel-simulador, #pd-panel-simulador) .canvas-chart-size {
+        height: clamp(130px, calc(10vh + 56px), 156px);
+    }
+
+    :is(#ps-panel-simulador, #pd-panel-simulador) .switch-lab-row {
+        margin-top: 7px;
+    }
+}
